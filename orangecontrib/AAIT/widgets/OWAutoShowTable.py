@@ -41,6 +41,7 @@ from Orange.widgets.utils import disconnected
 from Orange.widgets.utils.headerview import HeaderView
 from Orange.widgets.data.utils.tableview import RichTableView
 from Orange.widgets.data.utils import tablesummary as tsummary
+
 from Orange.widgets.settings import Setting
 import os
 if "site-packages/Orange/widgets" in os.path.dirname(os.path.abspath(__file__)).replace("\\", "/"):
@@ -50,7 +51,7 @@ else:
 
 
 SubsetRole = next(OrangeUserRole)
-
+_ApproxSummary = getattr(tsummary, "ApproxSummary", None)
 
 # ---------------------------------------------------------------------------
 # Proxy de réordonnancement des lignes
@@ -364,8 +365,9 @@ class _TableModel(RichTableModel):
 @dataclass
 class InputData:
     table: Table
-    summary: Union[tsummary.Summary, tsummary.ApproxSummary]
+    summary: tsummary.Summary
     model: TableModel
+
 
 
 class _Selection(TypedDict):
@@ -572,7 +574,7 @@ class OWTable(OWWidget):
 
         view = self.view
         data = self.input.table
-        rowcount = data.approx_len()
+        rowcount = len(data)
         view.setModel(self._reorder_proxy)
 
         vheader = view.verticalHeader()
@@ -615,7 +617,8 @@ class OWTable(OWWidget):
 
     def _update_input_summary(self):
         def format_summary(summary):
-            if isinstance(summary, tsummary.ApproxSummary):
+            approx = getattr(tsummary, "ApproxSummary", None)
+            if approx is not None and isinstance(summary, approx):
                 return summary.len.result() if summary.len.done() else summary.approx_len
             return summary.len
 

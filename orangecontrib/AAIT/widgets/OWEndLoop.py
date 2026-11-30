@@ -99,7 +99,7 @@ class EndLoopWidget(OWWidget):
                 self.Outputs.out_data.send(self.data)
                 return
             # on boucle
-            ctypes.cast(int(self.in_pointer), ctypes.py_object).value.set_data(self.data)
+            self.send_back_to_start(self.data)
             return
         # cas ou on boucle sur le nombre de ligne en entrée du workflow
         if LoopMode.is_row_by_row(mode):
@@ -168,15 +168,26 @@ class EndLoopWidget(OWWidget):
             return
 
         if any(x > 0 for x in self.data.get_column("iter")):
-            ctypes.cast(int(self.in_pointer), ctypes.py_object).value.set_data(self.data)
+            self.send_back_to_start(self.data)
             return
         self.reinitialize_iter()
         self.Outputs.out_data.send(self.data)
 
 
 
+    def send_back_to_start(self, data):
+        """Whole-table modes: send the table back to Loop Start for another round."""
+        start = ctypes.cast(int(self.in_pointer), ctypes.py_object).value
+        if hasattr(start, "loop_back"):
+            start.loop_back(data)   # keeps the round counter of Loop Start
+        else:
+            start.set_data(data)    # older Loop Start
+
     def run_row_by_row(self, mode):
         nb_line = self.get_nb_line_from_start()
+        if self.get_iter() == 1:
+            # first row of a new loop: drop what a previous interrupted loop left
+            self.out_data = None
         if self.out_data is None:
             self.information("")  # first row of a new loop
 

@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>495</width>
-    <height>433</height>
+    <height>485</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -17,9 +17,9 @@
    <property name="geometry">
     <rect>
      <x>19</x>
-     <y>39</y>
+     <y>20</y>
      <width>431</width>
-     <height>200</height>
+     <height>260</height>
     </rect>
    </property>
    <property name="title">
@@ -144,6 +144,82 @@
      <string>sheet</string>
     </property>
    </widget>
+   <widget class="QLabel" name="label_skip_rows">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>195</y>
+      <width>171</width>
+      <height>20</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Skip first rows:</string>
+    </property>
+   </widget>
+   <widget class="QSpinBox" name="spinBox_skip_rows">
+    <property name="geometry">
+     <rect>
+      <x>200</x>
+      <y>193</y>
+      <width>211</width>
+      <height>22</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>Number of initial rows to skip (0 = none).</string>
+    </property>
+    <property name="specialValueText">
+     <string>0</string>
+    </property>
+    <property name="minimum">
+     <number>0</number>
+    </property>
+    <property name="maximum">
+     <number>999999</number>
+    </property>
+    <property name="value">
+     <number>0</number>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_skip_cols">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>225</y>
+      <width>171</width>
+      <height>20</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Skip first columns:</string>
+    </property>
+   </widget>
+   <widget class="QSpinBox" name="spinBox_skip_cols">
+    <property name="geometry">
+     <rect>
+      <x>200</x>
+      <y>223</y>
+      <width>211</width>
+      <height>22</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>Number of initial columns to skip (0 = none).</string>
+    </property>
+    <property name="specialValueText">
+     <string>0</string>
+    </property>
+    <property name="minimum">
+     <number>0</number>
+    </property>
+    <property name="maximum">
+     <number>999999</number>
+    </property>
+    <property name="value">
+     <number>0</number>
+    </property>
+   </widget>
   </widget>
   <widget class="QPushButton" name="pushButton_send">
    <property name="enabled">
@@ -152,7 +228,7 @@
    <property name="geometry">
     <rect>
      <x>160</x>
-     <y>380</y>
+     <y>430</y>
      <width>291</width>
      <height>31</height>
     </rect>
@@ -168,7 +244,7 @@
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>385</y>
+     <y>435</y>
      <width>121</width>
      <height>21</height>
     </rect>
@@ -184,7 +260,7 @@
    <property name="geometry">
     <rect>
      <x>20</x>
-     <y>245</y>
+     <y>290</y>
      <width>431</width>
      <height>125</height>
     </rect>

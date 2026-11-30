@@ -5,7 +5,7 @@ import Orange.data
 from AnyQt.QtWidgets import QApplication, QPushButton
 from Orange.data import StringVariable
 from Orange.widgets.utils.signals import Input, Output
-from AnyQt.QtWidgets import QCheckBox, QLineEdit
+from AnyQt.QtWidgets import QCheckBox, QLineEdit, QSpinBox
 from Orange.widgets.settings import Setting
 from AnyQt.QtCore import QTimer
 from pathlib import Path
@@ -48,6 +48,9 @@ class OWFileWithPath(base_widget.BaseListWidget):
     strSheetName: str = Setting('')
     # Nom de la colonne optionnelle de la Path Table contenant la feuille
     strSheetColumnName: str = Setting('sheet')
+    # Nombre de lignes et colonnes à ignorer (0 = aucun skip)
+    intSkipRows: int = Setting(0)
+    intSkipCols: int = Setting(0)
 
     EXCEL_EXTENSIONS_STANDARD = {".xlsx", ".xls"}
     EXCEL_EXTENSIONS_PANDAS = {".xlsx", ".xls", ".xlsm", ".xlsb", ".ods"}
@@ -80,7 +83,7 @@ class OWFileWithPath(base_widget.BaseListWidget):
         # Qt Management
         #uic.loadUi(self.gui, self)
         self.setFixedWidth(500)
-        self.setFixedHeight(450)
+        self.setFixedHeight(495)
         self.checkbox_interface = self.findChild(QCheckBox, 'checkBox')
         self.checkbox_panda = self.findChild(QCheckBox, 'checkBox_2')
 
@@ -112,6 +115,14 @@ class OWFileWithPath(base_widget.BaseListWidget):
         self.lineEdit_sheet_column = self.findChild(QLineEdit, 'lineEdit_sheet_column')
         self.lineEdit_sheet_column.setText(self.strSheetColumnName)
         self.lineEdit_sheet_column.textChanged.connect(self.on_sheet_column_changed)
+
+        # Skip lignes / colonnes
+        self.spinBox_skip_rows = self.findChild(QSpinBox, 'spinBox_skip_rows')
+        self.spinBox_skip_rows.setValue(self.intSkipRows)
+        self.spinBox_skip_rows.valueChanged.connect(self.on_skip_rows_changed)
+        self.spinBox_skip_cols = self.findChild(QSpinBox, 'spinBox_skip_cols')
+        self.spinBox_skip_cols.setValue(self.intSkipCols)
+        self.spinBox_skip_cols.valueChanged.connect(self.on_skip_cols_changed)
 
         # Data Management
         self.filepath = None
@@ -146,6 +157,12 @@ class OWFileWithPath(base_widget.BaseListWidget):
 
     def on_sheet_column_changed(self, text):
         self.strSheetColumnName = text
+
+    def on_skip_rows_changed(self, value):
+        self.intSkipRows = value
+
+    def on_skip_cols_changed(self, value):
+        self.intSkipCols = value
 
     def resolve_sheet(self):
         """
@@ -212,7 +229,129 @@ class OWFileWithPath(base_widget.BaseListWidget):
 
         return t_str
 
-    def load_table_standard(self, filepath: str, sheet=None) -> Orange.data.Table:
+    def make_unique_column_names(self, raw_names):
+        seen = {}
+        result = []
+        for idx, name in enumerate(raw_names):
+            base = str(name).strip() if name is not None else ""
+            if not base:
+                base = f"Column {idx + 1}"
+            count = seen.get(base, 0)
+            seen[base] = count + 1
+            result.append(base if count == 0 else f"{base}_{count}")
+        return result
+
+    def skip_cols_on_table(self, table: Orange.data.Table, skip_cols: int) -> Orange.data.Table:
+        if skip_cols <= 0:
+            return table
+
+        dom = table.domain
+        n_attr = len(dom.attributes)
+        n_class = len(dom.class_vars)
+        n_meta = len(dom.metas)
+        total_cols = n_attr + n_class + n_meta
+
+        if skip_cols >= total_cols:
+            empty_domain = Orange.data.Domain([], None, [])
+            empty_table = Orange.data.Table.from_domain(empty_domain, len(table))
+            empty_table.name = table.name
+            empty_table.ids = table.ids
+            empty_table.attributes = dict(getattr(table, "attributes", {}))
+            return empty_table
+
+        rem = skip_cols
+        drop_attr = min(rem, n_attr)
+        rem -= drop_attr
+        drop_class = min(rem, n_class)
+        rem -= drop_class
+        drop_meta = min(rem, n_meta)
+
+        new_attrs = dom.attributes[drop_attr:]
+        new_class = dom.class_vars[drop_class:]
+        new_metas = dom.metas[drop_meta:]
+
+        new_domain = Orange.data.Domain(new_attrs, new_class, new_metas)
+        return table.transform(new_domain)
+
+    def apply_skip_standard_table(self, table: Orange.data.Table, skip_rows: int, skip_cols: int) -> Orange.data.Table:
+        """
+        Applique le skip sur une table chargée par Orange :
+        - Si skip_rows > 0 : la ligne 0 du fichier ayant déjà été lue comme en-tête par Orange,
+          on saute les (skip_rows - 1) premières lignes de données et la ligne suivante
+          devient le nouvel en-tête des colonnes.
+        - Si skip_cols > 0 : ignore les skip_cols premières colonnes.
+        """
+        result = table
+
+        if skip_rows > 0:
+            dom = result.domain
+            all_vars = list(dom.attributes) + list(dom.class_vars) + list(dom.metas)
+            n_cols = len(all_vars)
+            n_data_rows = len(result)
+
+            # L'ancien en-tête d'Orange correspond à la ligne brute 0 ;
+            # la ligne brute `skip_rows` est donc l'index `skip_rows - 1` dans `result`.
+            header_idx = skip_rows - 1
+
+            if header_idx >= n_data_rows:
+                empty_domain = Orange.data.Domain([], None, [])
+                empty_table = Orange.data.Table.from_domain(empty_domain, 0)
+                empty_table.name = result.name
+                return empty_table
+
+            # Extraction des valeurs brutes en texte pour reconstruire les colonnes avec le bon en-tête
+            raw_cols = []
+            for src_var in all_vars:
+                col_data = result.get_column(src_var)
+                raw_cols.append([self.safe_repr_val(src_var, v, missing_as_empty=True) for v in col_data])
+
+            raw_header = [raw_cols[j][header_idx] for j in range(n_cols)]
+            col_names = self.make_unique_column_names(raw_header)
+
+            data_start = header_idx + 1
+            n_remaining = n_data_rows - data_start
+
+            # Tentative de préservation des types (numérique vs texte) et mise en metas des colonnes texte
+            attrs = []
+            metas = []
+            attr_cols = []
+            meta_cols = []
+
+            for j, col_name in enumerate(col_names):
+                vals = raw_cols[j][data_start:]
+                num_vals = []
+                is_numeric = n_remaining > 0
+                for s in vals:
+                    s_clean = s.strip()
+                    if s_clean == "":
+                        num_vals.append(np.nan)
+                    else:
+                        try:
+                            num_vals.append(float(s_clean.replace(",", ".")))
+                        except ValueError:
+                            is_numeric = False
+                            break
+
+                if is_numeric:
+                    attrs.append(Orange.data.ContinuousVariable(col_name))
+                    attr_cols.append(np.array(num_vals, dtype=float))
+                else:
+                    metas.append(Orange.data.StringVariable(col_name))
+                    meta_cols.append(np.array(vals, dtype=object))
+
+            new_domain = Orange.data.Domain(attrs, None, metas)
+            X = np.column_stack(attr_cols) if attr_cols else np.empty((n_remaining, 0), dtype=float)
+            metas_arr = np.column_stack(meta_cols) if meta_cols else None
+
+            result = Orange.data.Table.from_numpy(new_domain, X=X, Y=None, metas=metas_arr)
+            result.name = table.name
+
+        if skip_cols > 0:
+            result = self.skip_cols_on_table(result, skip_cols)
+
+        return result
+
+    def load_table_standard(self, filepath: str, sheet=None, skip_rows: int = 0, skip_cols: int = 0) -> Orange.data.Table:
         """
         Charge un fichier avec le lecteur standard d'Orange.
         La feuille n'est transmise que pour les fichiers Excel.
@@ -221,8 +360,10 @@ class OWFileWithPath(base_widget.BaseListWidget):
         extension = Path(filepath).suffix.lower()
         try:
             if sheet is not None and extension in self.EXCEL_EXTENSIONS_STANDARD:
-                return Orange.data.Table.from_file(filepath, sheet=sheet)
-            return Orange.data.Table.from_file(filepath)
+                t = Orange.data.Table.from_file(filepath, sheet=sheet)
+            else:
+                t = Orange.data.Table.from_file(filepath)
+            return self.apply_skip_standard_table(t, skip_rows, skip_cols)
         except Exception as e:
             if sheet is not None and extension in self.EXCEL_EXTENSIONS_STANDARD:
                 self.error(f'Failed to load sheet "{sheet}" with standard reader: {e}')
@@ -230,12 +371,12 @@ class OWFileWithPath(base_widget.BaseListWidget):
                 self.error(f"Failed to load file with standard reader: {e}")
             return None
 
-    def load_table_as_strings(self, filepath: str, sheet=None) -> Orange.data.Table:
+    def load_table_as_strings(self, filepath: str, sheet=None, skip_rows: int = 0, skip_cols: int = 0) -> Orange.data.Table:
         """
         Charge un fichier Orange et renvoie un Table où toutes les colonnes
         (features, class, metas) sont converties en StringVariable et placées en metas.
         """
-        t = self.load_table_standard(filepath, sheet)
+        t = self.load_table_standard(filepath, sheet, skip_rows=skip_rows, skip_cols=skip_cols)
         if t is None:
             return None
         return self.table_as_strings(t)
@@ -243,7 +384,9 @@ class OWFileWithPath(base_widget.BaseListWidget):
     def load_table_with_pandas_as_strings(
             self,
             filepath: str,
-            sheet=None
+            sheet=None,
+            skip_rows: int = 0,
+            skip_cols: int = 0
     ) -> Orange.data.Table:
         """
         Charge un fichier avec pandas et renvoie une table Orange dont toutes
@@ -265,9 +408,12 @@ class OWFileWithPath(base_widget.BaseListWidget):
         """
         path = Path(filepath)
         extension = path.suffix.lower()
+        skiprows_arg = skip_rows if skip_rows > 0 else None
         try:
             if extension == ".csv":
                 with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
+                    for _ in range(skip_rows):
+                        f.readline()
                     first_line = f.readline()
 
                 # Choix du séparateur le plus fréquent
@@ -280,6 +426,7 @@ class OWFileWithPath(base_widget.BaseListWidget):
                     dtype=str,
                     keep_default_na=False,
                     on_bad_lines="error",
+                    skiprows=skiprows_arg,
                 )
 
             elif extension in {".tsv", ".tab"}:
@@ -287,7 +434,8 @@ class OWFileWithPath(base_widget.BaseListWidget):
                     filepath,
                     sep="\t",
                     dtype=str,
-                    keep_default_na=False
+                    keep_default_na=False,
+                    skiprows=skiprows_arg,
                 )
 
             elif extension in self.EXCEL_EXTENSIONS_PANDAS:
@@ -296,7 +444,8 @@ class OWFileWithPath(base_widget.BaseListWidget):
                     filepath,
                     sheet_name=sheet if sheet is not None else 0,
                     dtype=str,
-                    keep_default_na=False
+                    keep_default_na=False,
+                    skiprows=skiprows_arg,
                 )
 
             elif extension == ".json":
@@ -304,6 +453,13 @@ class OWFileWithPath(base_widget.BaseListWidget):
                     filepath,
                     dtype=False
                 )
+                if skip_rows > 0:
+                    if skip_rows - 1 < len(df):
+                        new_header = self.make_unique_column_names(df.iloc[skip_rows - 1].tolist())
+                        df = df.iloc[skip_rows:].reset_index(drop=True)
+                        df.columns = new_header
+                    else:
+                        df = df.iloc[0:0]
 
             elif extension in {".jsonl", ".ndjson"}:
                 df = pd.read_json(
@@ -311,20 +467,49 @@ class OWFileWithPath(base_widget.BaseListWidget):
                     lines=True,
                     dtype=False
                 )
+                if skip_rows > 0:
+                    if skip_rows - 1 < len(df):
+                        new_header = self.make_unique_column_names(df.iloc[skip_rows - 1].tolist())
+                        df = df.iloc[skip_rows:].reset_index(drop=True)
+                        df.columns = new_header
+                    else:
+                        df = df.iloc[0:0]
 
             elif extension == ".parquet":
                 df = pd.read_parquet(filepath)
+                if skip_rows > 0:
+                    if skip_rows - 1 < len(df):
+                        new_header = self.make_unique_column_names(df.iloc[skip_rows - 1].tolist())
+                        df = df.iloc[skip_rows:].reset_index(drop=True)
+                        df.columns = new_header
+                    else:
+                        df = df.iloc[0:0]
 
             elif extension == ".feather":
                 df = pd.read_feather(filepath)
+                if skip_rows > 0:
+                    if skip_rows - 1 < len(df):
+                        new_header = self.make_unique_column_names(df.iloc[skip_rows - 1].tolist())
+                        df = df.iloc[skip_rows:].reset_index(drop=True)
+                        df.columns = new_header
+                    else:
+                        df = df.iloc[0:0]
 
             elif extension in {".pkl", ".pickle"}:
                 df = pd.read_pickle(filepath)
                 if isinstance(df, Orange.data.Table):
-                    return self.table_as_strings(df)
+                    df_skipped = self.apply_skip_standard_table(df, skip_rows, skip_cols)
+                    return self.table_as_strings(df_skipped)
+                if skip_rows > 0:
+                    if skip_rows - 1 < len(df):
+                        new_header = self.make_unique_column_names(df.iloc[skip_rows - 1].tolist())
+                        df = df.iloc[skip_rows:].reset_index(drop=True)
+                        df.columns = new_header
+                    else:
+                        df = df.iloc[0:0]
 
             elif extension in {".html", ".htm"}:
-                tables = pd.read_html(filepath)
+                tables = pd.read_html(filepath, skiprows=skiprows_arg)
 
                 if not tables:
                     raise ValueError(
@@ -336,6 +521,13 @@ class OWFileWithPath(base_widget.BaseListWidget):
 
             elif extension == ".xml":
                 df = pd.read_xml(filepath)
+                if skip_rows > 0:
+                    if skip_rows - 1 < len(df):
+                        new_header = self.make_unique_column_names(df.iloc[skip_rows - 1].tolist())
+                        df = df.iloc[skip_rows:].reset_index(drop=True)
+                        df.columns = new_header
+                    else:
+                        df = df.iloc[0:0]
 
             else:
                 self.error(f"Unsupported pandas file format: {extension or '(no extension)'}")
@@ -346,6 +538,11 @@ class OWFileWithPath(base_widget.BaseListWidget):
             else:
                 self.error(f"Failed to load file with pandas reader: {e}")
             return None
+
+        # Skip des premières colonnes
+        if skip_cols > 0:
+            df = df.iloc[:, skip_cols:]
+
         # Certains lecteurs pandas ne prennent pas en charge dtype=str ou
         # keep_default_na=False. On harmonise donc toutes les données ici.
         df = df.fillna("")
@@ -453,11 +650,11 @@ class OWFileWithPath(base_widget.BaseListWidget):
         sheet = self.resolve_sheet()
 
         if self.strloadAsString!="False":
-            out_data = self.load_table_as_strings(self.filepath, sheet)
+            out_data = self.load_table_as_strings(self.filepath, sheet, self.intSkipRows, self.intSkipCols)
         elif self.strloadWithPandaReader!="False":
-            out_data = self.load_table_with_pandas_as_strings(self.filepath, sheet)
+            out_data = self.load_table_with_pandas_as_strings(self.filepath, sheet, self.intSkipRows, self.intSkipCols)
         else:
-            out_data = self.load_table_standard(self.filepath, sheet)
+            out_data = self.load_table_standard(self.filepath, sheet, self.intSkipRows, self.intSkipCols)
 
         # Échec du chargement : le message d'erreur a déjà été affiché
         if out_data is None:

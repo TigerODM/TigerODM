@@ -6,7 +6,7 @@ from Orange.widgets.utils.signals import Input,Output
 from Orange.widgets.widget import OWWidget
 import numpy as np
 from Orange.widgets.settings import Setting
-from AnyQt.QtWidgets import QPushButton, QComboBox, QLabel
+from AnyQt.QtWidgets import QPushButton, QComboBox, QLabel, QCheckBox
 from AnyQt.QtCore import QTimer
 
 if "site-packages/Orange/widgets" in os.path.dirname(os.path.abspath(__file__)).replace("\\", "/"):
@@ -37,6 +37,8 @@ class LoopStartWidget(OWWidget):
     str_iter_of_line_number: str = Setting("False")
     # New settings. UNSET means "workflow saved before loop_mode existed".
     loop_mode: int = Setting(LoopMode.UNSET)
+    # Auto send: start the loop as soon as data arrives (old behaviour -> True by default)
+    autosend: bool = Setting(True)
 
     class Inputs:
         data_in = Input("Data In", Orange.data.Table)
@@ -57,6 +59,19 @@ class LoopStartWidget(OWWidget):
         self.pushButton=self.findChild(QPushButton, 'pushButton')
         self.pushButton.clicked.connect(self.button_reintialise_action)
 
+        # data received from upstream (kept intact so Run / Reset restart from it)
+        self._input_data = None
+        self._input_pending = False  # True = data received but loop not launched yet
+
+        # Run button and Auto send checkbox (already in the .ui, disabled there)
+        self.pushButton_send = self.findChild(QPushButton, 'pushButton_send')
+        self.pushButton_send.setEnabled(True)
+        self.pushButton_send.clicked.connect(self.button_run_action)
+        self.checkBox_send = self.findChild(QCheckBox, 'checkBox_send')
+        self.checkBox_send.setEnabled(True)
+        self.checkBox_send.setChecked(bool(self.autosend))
+        self.checkBox_send.toggled.connect(self.update_autosend)
+
         # Retro-compatibility: derive the mode from the legacy settings once
         if self.loop_mode not in LoopMode.ALL:
             self.loop_mode = LoopMode.from_legacy(self.str_iterate_still_nb_line_dont_change,
@@ -72,10 +87,10 @@ class LoopStartWidget(OWWidget):
 
         self._update_mode_ui()
 
-        self.iter = 0
+        self.iter = 0      # row-by-row modes: index of the next row to send
+        self.round = 0     # whole-table modes: number of passes sent into the loop
         self.data = None
         self.ready=0
-        self._progress_running = False
 
         QTimer.singleShot(0, lambda: help_management.override_help_action(self))
 
@@ -83,11 +98,44 @@ class LoopStartWidget(OWWidget):
         self.ready=1
 
     def button_reintialise_action(self):
-        self._stop_progress()
-        self.iter = 0
-        dataset = self.data
-        self.set_data(dataset)
+        """Reset the loop. With Auto send it restarts at once (old behaviour),
+        otherwise it waits for Run."""
+        self._cancel_pending_start()
+        self._reset_progress()
         self.send_pointer()
+        if self._input_data is None:
+            return
+        if self.autosend:
+            self._start_loop()
+        else:
+            self._input_pending = True
+            self.setStatusMessage("Reset - press Run to start")
+
+    def button_run_action(self):
+        """Start the loop from the data received from upstream."""
+        if self._input_data is None:
+            self.warning("No input data to run the loop on.")
+            return
+        self.warning("")
+        self._cancel_pending_start()
+        self._start_loop()
+
+    def update_autosend(self, checked):
+        self.autosend = bool(checked)
+        # usual Orange behaviour: checking Auto send sends what is waiting
+        if self.autosend and self._input_pending:
+            self._start_loop()
+
+    def _start_loop(self):
+        self._input_pending = False
+        self._reset_progress()
+        self._receive_data(self._input_data)
+
+    def _cancel_pending_start(self):
+        """Invalidate the timers still waiting for ready == 1."""
+        self._process_wait_token = getattr(self, "_process_wait_token", 0) + 1
+        self._iter_wait_token = getattr(self, "_iter_wait_token", 0) + 1
+
 
     # ---------- mode management ----------
     def update_loop_mode(self, index):
@@ -97,6 +145,8 @@ class LoopStartWidget(OWWidget):
         self.loop_mode = int(mode)
         self._sync_legacy_settings()
         self._update_mode_ui()
+        # a progress text from the previous mode makes no sense anymore
+        self._reset_progress()
 
     def _sync_legacy_settings(self):
         (self.str_iterate_still_nb_line_dont_change,
@@ -107,6 +157,27 @@ class LoopStartWidget(OWWidget):
 
     @Inputs.data_in
     def set_data(self, dataset):
+        """Data coming from upstream: a NEW loop starts (now, or on Run)."""
+        self._cancel_pending_start()
+        self._reset_progress()
+        self._input_data = dataset
+        self._input_pending = False
+        if dataset is None:
+            print("No data received.")
+            return
+        self.send_pointer()
+        if self.autosend:
+            self._start_loop()
+        else:
+            self._input_pending = True
+            self.setStatusMessage("Data received - press Run to start")
+
+    def loop_back(self, dataset):
+        """Data sent back by End Loop (whole-table modes): the SAME loop continues,
+        so the round counter is kept."""
+        self._receive_data(dataset)
+
+    def _receive_data(self, dataset):
         if dataset is None:
             print("No data received.")
             return
@@ -172,9 +243,7 @@ class LoopStartWidget(OWWidget):
         return self.iter
 
     def reinitialize_iter(self):
-        self._stop_progress()
-        self.iter = 0
-        return
+        self._reset_progress()
 
     # ---------- API used by End Loop ----------
     def get_loop_mode(self):
@@ -270,6 +339,8 @@ class LoopStartWidget(OWWidget):
         """Main process executed when data is available."""
         if self.data is not None:
             #new_data=copy.deepcopy(self.data)
+            self.round += 1
+            self.update_progress()
             self.Outputs.data_out.send(unlink_domain(self.data))  # Envoie les données en sortie
         else:
             print("No data sent.")
@@ -281,7 +352,13 @@ class LoopStartWidget(OWWidget):
         self.Outputs.out_pointer.send(pointer)
 
     def update_progress(self):
-        """Affiche l'avancement de la boucle ligne par ligne."""
+        """Affiche l'avancement de la boucle.
+        - ligne par ligne : on connait la fin -> "current/total - xx %"
+        - table entiere   : on ne sait pas quand ca s'arrete -> juste le tour courant
+        """
+        if not LoopMode.is_row_by_row(self.loop_mode):
+            self.setStatusMessage(f"Round {self.round} (running...)" if self.round else "")
+            return
         total = 0 if self.data is None else len(self.data)
         if total == 0:
             self.setStatusMessage("")
@@ -289,9 +366,10 @@ class LoopStartWidget(OWWidget):
         current = min(self.iter, total)
         self.setStatusMessage(f"{current}/{total} - {100.0 * current / total:.0f} %")
 
-
-    def _stop_progress(self):
-        """A appeler si la boucle est reinitialisee avant la fin."""
+    def _reset_progress(self):
+        """Nouvelle boucle, fin de boucle ou changement de mode : on repart de zero."""
+        self.iter = 0
+        self.round = 0
         self.setStatusMessage("")
 
 if __name__ == "__main__":
