@@ -1,0 +1,48 @@
+cff-version: 1.2.0
+message: "If you use TigerODM in your work or research, please cite it as below."
+title: "TigerODM: open-source, local and no-code generative AI platform derived from Orange Data Mining"
+abstract: >-
+  TigerODM is an open-source (GPL-3.0), local, no-code generative AI platform
+  derived from Orange Data Mining. It extends Orange with 125 widgets for local
+  large language models (.gguf, CPU or any GPU through Vulkan), embeddings,
+  retrieval-augmented generation (RAG), document processing, AI agents and
+  connectors to enterprise information systems, running fully offline.
+  It is developed by a community supported by the Institut Français
+  d'Intelligence Artificielle (Institut IA).
+type: software
+license: GPL-3.0-or-later
+url: "https://www.tigerodm.com/"
+repository-code: "https://github.com/TigerODM/TigerODM"
+authors:
+  - name: "The TigerODM community"
+    website: "https://www.tigerodm.com/"
+contact:
+  - name: "Institut Français d'Intelligence Artificielle (Institut IA)"
+    website: "https://www.institut-ia.org/"
+keywords:
+  - generative AI
+  - local LLM
+  - no-code
+  - retrieval-augmented generation
+  - sovereign AI
+  - Orange Data Mining
+  - data mining
+  - AI agents
+references:
+  - type: article
+    title: "Orange: Data Mining Toolbox in Python"
+    authors:
+      - family-names: "Demšar"
+        given-names: "Janez"
+      - family-names: "Curk"
+        given-names: "Tomaž"
+      - family-names: "Erjavec"
+        given-names: "Aleš"
+      - family-names: "Zupan"
+        given-names: "Blaž"
+      - name: "et al."
+    journal: "Journal of Machine Learning Research"
+    volume: 14
+    start: 2349
+    end: 2353
+    year: 2013

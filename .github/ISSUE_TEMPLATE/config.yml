@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "❓ Question / Question"
+    url: https://github.com/TigerODM/TigerODM/discussions
+    about: "Posez vos questions et partagez vos workflows dans les Discussions. / Ask questions and share workflows in Discussions."
+  - name: "🏢 Déploiement en entreprise / Enterprise deployment"
+    url: https://www.institut-ia.org/tiger-odm/
+    about: "Box IA, formation et connecteurs, par l'Institut IA. / Box IA, training and connectors, by Institut IA."
