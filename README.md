@@ -72,7 +72,7 @@ Comparaison factuelle au 14/12/2026. Chaque outil a ses points forts : choisisse
 | RAG sur documents | ✅ | ✅ | ✅ | ✅ | ❌ |
 | Analyse de données et apprentissage automatique classiques | ✅ (Orange) | ❌ | ❌ | ❌ | ✅ |
 | Installation | Archive portable, sans droits admin | Installateur + Docker ou pip | Installateur de bureau | Docker ou npm | Installateur |
-| Usage multi-utilisateurs sur serveur | ⚠️ via TigerChat ou la [Box IA](https://www.institut-ia.org/box-ia/) | ✅ | ✅ (version Docker) | ✅ | ❌ |
+| Usage multi-utilisateurs sur serveur | ✅ TigerChat (open source), ou la [Box IA](https://www.institut-ia.org/box-ia/) : serveur clé en main, matériel et logiciel intégrés | ✅ | ✅ (version Docker) | ✅ | ❌ |
 | Licence | GPL-3.0 | MIT + licence Open WebUI | MIT | Apache-2.0 / Sustainable Use License | GPL-3.0 |
 
 ## Installation
@@ -200,7 +200,7 @@ Factual comparison as of 2026-12-14. Each tool has its strengths: choose accordi
 | RAG on documents | ✅ | ✅ | ✅ | ✅ | ❌ |
 | Classic data analysis and machine learning | ✅ (Orange) | ❌ | ❌ | ❌ | ✅ |
 | Installation | Portable archive, no admin rights | Installer + Docker or pip | Desktop installer | Docker or npm | Installer |
-| Multi-user server use | ⚠️ via TigerChat or the [Box IA](https://www.institut-ia.org/box-ia/) | ✅ | ✅ (Docker version) | ✅ | ❌ |
+| Multi-user server use | ✅ TigerChat (open source), or the [Box IA](https://www.institut-ia.org/box-ia/): turnkey server, integrated hardware and software | ✅ | ✅ (Docker version) | ✅ | ❌ |
 | License | GPL-3.0 | MIT + Open WebUI License | MIT | Apache-2.0 / Sustainable Use License | GPL-3.0 |
 
 ## Installation
