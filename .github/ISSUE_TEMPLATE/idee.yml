@@ -1,0 +1,19 @@
+name: "💡 Idée / Idea"
+description: "Proposer une fonctionnalité ou un widget / Suggest a feature or a widget"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: "Quel besoin ? / What need?"
+      description: "Le problème à résoudre, avec un exemple d'usage. / The problem to solve, with a use case."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Ce que vous proposez / Your proposal"
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Solutions envisagées / Alternatives considered"

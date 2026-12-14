@@ -1,0 +1,32 @@
+TigerODM
+Copyright (C) The TigerODM community and contributors
+Supported by the Institut Français d'Intelligence Artificielle (Institut IA)
+https://www.tigerodm.com/ - https://github.com/TigerODM/TigerODM
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file.
+
+-------------------------------------------------------------------------------
+Third-party software
+-------------------------------------------------------------------------------
+
+TigerODM is derived from, and built as add-ons for, Orange Data Mining:
+
+  Orange Data Mining (Orange3, orange-canvas-core, orange-widget-base)
+  Copyright (C) Bioinformatics Laboratory, Faculty of Computer and
+  Information Science, University of Ljubljana
+  https://orangedatamining.com/ - https://github.com/biolab
+  License: GNU General Public License v3.0 or later
+
+Demšar J, Curk T, Erjavec A, Gorup Č, Hočevar T, Milutinovič M, Možina M,
+Polajnar M, Toplak M, Starič A, Štajdohar M, Umek L, Žagar L, Žbontar J,
+Žitnik M, Zupan B (2013). Orange: Data Mining Toolbox in Python.
+Journal of Machine Learning Research 14(Aug): 2349-2353.
+
+Language models, embedding models and other third-party components that
+TigerODM can download or run (for example Qwen, Mistral, Llama, Gemma,
+Docling, spaCy, Helsinki-NLP, PaddleOCR, Anomalib) are distributed under their
+own licenses, which remain applicable. Please check each model's license
+before commercial use.

@@ -1,0 +1,56 @@
+name: "🐛 Bug"
+description: "Signaler un problème / Report a problem"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler ce problème. / Thank you for taking the time to report this problem.
+        Faille de sécurité : ne l'écrivez pas ici, voir SECURITY.md. / Security issue: do not report it here, see SECURITY.md.
+  - type: textarea
+    id: description
+    attributes:
+      label: "Que se passe-t-il ? / What happens?"
+      description: "Ce que vous observez, et ce que vous attendiez. / What you see, and what you expected."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Étapes pour reproduire / Steps to reproduce"
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: widget
+    attributes:
+      label: "Widget concerné / Widget involved"
+      placeholder: "ex. Query LLM, Docling To Markdown"
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Système / System"
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: "Version installée / Installed edition"
+      options:
+        - TigerODM (complète / full)
+        - TigerODM Lite
+        - Depuis les sources / From source
+  - type: input
+    id: hardware
+    attributes:
+      label: "Matériel / Hardware"
+      placeholder: "ex. 16 Go, NVIDIA RTX 3060 / CPU seul"
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Messages d'erreur / Error messages"
+      render: text
