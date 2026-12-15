@@ -41,7 +41,7 @@ INSTALL_REQUIRES = [
     "pillow_heif",
     "pydicom",
     "anomalib",
-    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    # Versions minimales qui corrigent des failles connues (même liste que la distribution Windows de TigerODM)
     "aiohttp>=3.14.1",
     "cryptography>=48.0.1",
     "idna>=3.15",

@@ -33,7 +33,7 @@ PACKAGE_DATA = {
 
 # Dépendances
 INSTALL_REQUIRES = ["uvicorn", "fastapi", "CATEGORIT", "schedule", "mcp",
-    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    # Versions minimales qui corrigent des failles connues (même liste que la distribution Windows de TigerODM)
     "cryptography>=48.0.1",
     "idna>=3.15",
     "pyjwt>=2.13.0",
