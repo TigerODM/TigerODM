@@ -1,0 +1,66 @@
+# TigerODM : environnement complet (Orange, add-ons TigerODM, extensions Orange, versions de sécurité)
+# TigerODM: full environment (Orange, TigerODM add-ons, Orange add-ons, security versions)
+#
+# Même liste que la distribution Windows de TigerODM (patcher.py, install_all_add_on).
+# Same list as the TigerODM Windows distribution (patcher.py, install_all_add_on).
+#
+#   pip install -r requirements.txt
+#
+# Après l'installation, la distribution retire aussi litellm et chromadb :
+# The distribution also removes litellm and chromadb after installation:
+#   pip uninstall -y litellm chromadb
+
+# --- Orange ---
+Orange3>=3.40
+
+# --- Add-ons TigerODM : au moins la dernière version stable publiée sur PyPI ---
+aait>=6.1.3
+io4it>=4.0.36
+img4it>=2.1.4
+hlit>=5.1.4
+
+# --- Extensions Orange / Orange add-ons ---
+Orange3-Associate
+Orange3-Bioinformatics
+Orange3-Educational
+Orange3-Fairness
+Orange3-Geo
+orange3-explain
+Orange-Spectroscopy
+Orange3-ImageAnalytics
+Orange3-Textable
+Orange3-Text
+Orange3-Prototypes
+Orange3-Network
+Orange3-WorldHappiness
+Orange3-Timeseries
+Orange3-Survival-Analysis
+Orange3-SingleCell
+Orange3-Pumice
+
+# --- Outils ---
+typer-slim>=0.21.0
+typer>=0.21.0
+
+# --- Versions minimales qui corrigent des failles connues ---
+# --- Minimum versions that fix known vulnerabilities ---
+pip>=26.1.2
+aiohttp>=3.14.1
+cryptography>=48.0.1
+docling>=2.94.0
+idna>=3.15
+pillow>=12.2.0
+pygments>=2.20.0
+pyjwt>=2.13.0
+pypdf>=6.13.0
+python-multipart>=0.0.31
+requests>=2.33.0
+requests-cache>=1.3.2
+setuptools>=78.1.1
+starlette>=1.3.1
+tornado>=6.5.7
+urllib3>=2.7.0
+
+# --- Versions imposées pour la compatibilité ---
+scipy==1.16.3
+numpy<2.3.0
