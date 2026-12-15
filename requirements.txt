@@ -1,8 +1,8 @@
 # TigerODM : environnement complet (Orange, add-ons TigerODM, extensions Orange, versions de sécurité)
 # TigerODM: full environment (Orange, TigerODM add-ons, Orange add-ons, security versions)
 #
-# Même liste que la distribution Windows de TigerODM (patcher.py, install_all_add_on).
-# Same list as the TigerODM Windows distribution (patcher.py, install_all_add_on).
+# Même liste que la distribution Windows de TigerODM.
+# Same list as the TigerODM Windows distribution.
 #
 #   pip install -r requirements.txt
 #

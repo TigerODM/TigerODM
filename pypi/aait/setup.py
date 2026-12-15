@@ -59,7 +59,7 @@ INSTALL_REQUIRES = [
     "flaml",
     "lightgbm",
     "CATEGORIT==0.0.4",
-    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    # Versions minimales qui corrigent des failles connues (même liste que la distribution Windows de TigerODM)
     "idna>=3.15",
     "pygments>=2.20.0",
     "requests>=2.33.0",

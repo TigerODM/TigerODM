@@ -24,7 +24,7 @@ INSTALL_REQUIRES = [
     "html2text",
     "ddgs",
     "CATEGORIT",
-    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    # Versions minimales qui corrigent des failles connues (même liste que la distribution Windows de TigerODM)
     "cryptography>=48.0.1",
     "idna>=3.15",
     "pillow>=12.2.0",
