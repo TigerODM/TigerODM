@@ -1,5 +1,6 @@
 <p align="center">
-  <b>🐅 TigerODM</b><br>
+  <img src="orangecontrib/HLIT/widgets/icons/tiger.png" alt="TigerODM logo" width="128"><br>
+  <b>TigerODM</b><br>
   <b>Open-source, local and no-code generative AI platform • Plateforme d'IA générative open source, locale et no-code</b>
 </p>
 
