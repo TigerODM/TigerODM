@@ -40,7 +40,17 @@ INSTALL_REQUIRES = [
     "tifffile",
     "pillow_heif",
     "pydicom",
-    "anomalib"]
+    "anomalib",
+    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    "aiohttp>=3.14.1",
+    "cryptography>=48.0.1",
+    "idna>=3.15",
+    "pillow>=12.2.0",
+    "pygments>=2.20.0",
+    "python-multipart>=0.0.31",
+    "requests>=2.33.0",
+    "urllib3>=2.7.0",
+]
 
 
 # Spécifie le dossier contenant les widgets et le nom de section qu'aura l'addon sur Orange

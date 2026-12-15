@@ -11,7 +11,7 @@ INSTALL_REQUIRES = [
     "docopt",
     "boto3",
     "opencv-python-headless",
-    "docling",
+    "docling>=2.94.0",
     "docling-core", 
     "pypandoc",
     "pypandoc-binary",
@@ -23,7 +23,15 @@ INSTALL_REQUIRES = [
     "exchangelib",
     "html2text",
     "ddgs",
-    "CATEGORIT"
+    "CATEGORIT",
+    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    "cryptography>=48.0.1",
+    "idna>=3.15",
+    "pillow>=12.2.0",
+    "pygments>=2.20.0",
+    "pyjwt>=2.13.0",
+    "requests>=2.33.0",
+    "urllib3>=2.7.0",
 ]
 
 AUTHOR = "TigerODM community"

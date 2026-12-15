@@ -32,7 +32,14 @@ PACKAGE_DATA = {
 # /!\ les noms de fichier 'orangecontrib.hkh_bot.widgets' doivent correspondre à l'arborescence
 
 # Dépendances
-INSTALL_REQUIRES = ["uvicorn", "fastapi", "CATEGORIT", "schedule", "mcp"]
+INSTALL_REQUIRES = ["uvicorn", "fastapi", "CATEGORIT", "schedule", "mcp",
+    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    "cryptography>=48.0.1",
+    "idna>=3.15",
+    "pyjwt>=2.13.0",
+    "python-multipart>=0.0.31",
+    "starlette>=1.3.1",
+]
 
 
 
