@@ -44,7 +44,7 @@ INSTALL_REQUIRES = [
     "optuna",
     "spacy",
     "markdown",
-    "python-multipart",
+    "python-multipart>=0.0.31",
     "PyMuPDF",
     "chonkie[st, code, semantic]",
     "GPUtil",
@@ -58,7 +58,13 @@ INSTALL_REQUIRES = [
     "gguf",
     "flaml",
     "lightgbm",
-    "CATEGORIT==0.0.4"]
+    "CATEGORIT==0.0.4",
+    # Versions minimales qui corrigent des failles connues (même liste que patcher.py)
+    "idna>=3.15",
+    "pygments>=2.20.0",
+    "requests>=2.33.0",
+    "urllib3>=2.7.0",
+]
 
 
 # Spécifie le dossier contenant les widgets et le nom de section qu'aura l'addon sur Orange
